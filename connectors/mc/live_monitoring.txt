@@ -1,5 +1,5 @@
 { =====================================================================
-  live_monitoring  -  il connettore MultiCharts di live_sentinel
+  live_monitoring  -  il connettore MultiCharts di live-sentinel
   ---------------------------------------------------------------------
   In MultiCharts: Indicator, su un grafico qualsiasi con dati in tempo
   reale (va bene un grafico MNQ a 1 minuto), anche senza strategie.
@@ -18,7 +18,7 @@
   ===================================================================== }
 
 Inputs:
-    Cartella("C:\live_sentinel\ingresso\mc\"),   { con la barra finale }
+    Cartella("C:\live-sentinel\ingresso\mc\"),   { con la barra finale }
     OgniSecondi(5),
     Conti(""),                                   { vuoto = tutti; altrimenti "ACC1,ACC2" }
     Prova(false);

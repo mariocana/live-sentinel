@@ -1,4 +1,4 @@
-# live_sentinel
+# live-sentinel
 
 La sentinella dei conti prop e live (02/12/2026). È un progetto a sé, separato dal desk: gira sul **VPS**, accanto
 alle piattaforme di trading. Il **Lab** comanda: dice quali conti guardare e con quali regole, e legge quello che la
@@ -55,7 +55,7 @@ Rithmic.
 
 ## Sul VPS (Windows)
 
-1. Python 3.12 e `uv`; questa cartella in `C:\live_sentinel\app`, `config.toml` e `.env` accanto.
+1. Python 3.12 e `uv`; questa cartella in `C:\live-sentinel\app`, `config.toml` e `.env` accanto.
 2. Syncthing: `verso_mac` in sola **invio**, `dal_lab` in sola **ricezione**.
 3. MultiCharts: l'indicatore `live_monitoring` (`connectors/mc/LEGGIMI.md`).
 4. La sentinella come servizio che riparte da sola (Utilità di pianificazione all'avvio, o NSSM).
