@@ -41,6 +41,8 @@ class RegoleConto:
 class Regole:
     generato_il: str
     conti: dict[str, RegoleConto]    # per account
+    soglie: tuple[float, float] | None = None     # dal Lab: quota del margine rimasta per attenzione e pericolo
+    soglia_fermo_s: int | None = None             # dal Lab: secondi senza dati a mercato aperto
 
     @staticmethod
     def vuote() -> "Regole":
@@ -65,4 +67,15 @@ def carica(path: Path) -> Regole:
         if r.trailing not in ("eod", "intraday", "static"):
             raise RegoleCattive(f"{r.conto}: trailing {r.trailing!r}")
         conti[r.account] = r
-    return Regole(str(d.get("generato_il", "")), conti)
+    av = d.get("avvisi") or {}
+    soglie, fermo = av.get("soglie"), av.get("soglia_fermo_s")
+    if soglie is not None:
+        try:
+            soglie = (float(soglie[0]), float(soglie[1]))
+        except (TypeError, ValueError, IndexError):
+            raise RegoleCattive(f"{path}: soglie {soglie!r}") from None
+        if not 0 < soglie[1] < soglie[0] < 1:
+            raise RegoleCattive(f"{path}: soglie {soglie!r}: servono attenzione > pericolo, fra 0 e 1")
+    if fermo is not None and (not isinstance(fermo, (int, float)) or fermo <= 0):
+        raise RegoleCattive(f"{path}: soglia_fermo_s {fermo!r}")
+    return Regole(str(d.get("generato_il", "")), conti, soglie, int(fermo) if fermo is not None else None)

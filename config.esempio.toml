@@ -7,5 +7,4 @@ fuso_connettori = "America/Chicago"             # l'ora del VPS, quella che scri
 intervallo_s = 2
 foto_ogni_s = 60                                # una foto nel diario al minuto (subito se cambiano le posizioni)
 battito_ogni_s = 60
-soglia_fermo_s = 120                            # a mercato aperto, nessun dato da 2 minuti = avviso
-soglie = [0.5, 0.25]                            # quota del margine MLL/DLL rimasta: attenzione, pericolo
+# le soglie degli avvisi (margine rimasto, minuti senza dati) le decide il Lab: arrivano con regole.json

@@ -130,9 +130,10 @@ class FintoTelegram:
         return None
 
 
-def _regole(path: Path, conti):
+def _regole(path: Path, conti, avvisi=None):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"v": 1, "generato_il": "2026-12-02T10:00:00+00:00", "da": "lab", "conti": conti}))
+    path.write_text(json.dumps({"v": 1, "generato_il": "2026-12-02T10:00:00+00:00", "da": "lab", "conti": conti}
+                               | ({"avvisi": avvisi} if avvisi else {})))
 
 
 def test_la_sentinella_dai_file_al_diario(tmp_path):
@@ -170,3 +171,18 @@ def test_la_sentinella_dai_file_al_diario(tmp_path):
     ev = s2.giro(ct("2026-12-01T09:02:30"))
     assert not [e for e in ev if e["tipo"] in ("foto", "avviso") and e.get("codice") != "regole"]
     assert s2.motore.conti[ACC].picco == 50000 and s2.motore.conti[ACC].avvisati
+
+
+def test_le_soglie_le_manda_il_lab(tmp_path):
+    cfg = Config(ingresso=tmp_path / "i", uscita=tmp_path / "u", regole=tmp_path / "r" / "regole.json",
+                 stato=tmp_path / "s")
+    _regole(cfg.regole, [dict(LUCID.__dict__)], {"soglie": [0.6, 0.3], "soglia_fermo_s": 300})
+    s = Sentinella(cfg, FintoTelegram())
+    ev = s.giro(ct("2026-12-01T09:00:00"))
+    assert next(e for e in ev if e["tipo"] == "regole")["soglie"] == [0.6, 0.3]
+    assert s.motore.soglie == (0.6, 0.3) and s.motore.soglia_fermo.total_seconds() == 300
+    _regole(cfg.regole, [dict(LUCID.__dict__)], {"soglie": [0.2, 0.5]})
+    import os
+    os.utime(cfg.regole, (1, 1))                           # mtime diverso: si ricarica
+    ev = s.giro(ct("2026-12-01T09:00:05"))
+    assert [e["codice"] for e in ev if e["tipo"] == "avviso"] == ["regole"] and s.motore.soglie == (0.6, 0.3)

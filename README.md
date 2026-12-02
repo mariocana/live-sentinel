@@ -32,7 +32,8 @@ EasyLanguage). Un'altra piattaforma è un'altra cartella: la sentinella non camb
   posizioni o c'è un avviso, con picco, limite e distanza), gli avvisi, un battito al minuto;
 - salva lo stato in `stato/` (picchi, avvisi già mandati, fin dove ha letto): un riavvio non rimanda niente.
 
-Le soglie e i percorsi sono in `config.toml` (da `config.esempio.toml`). Il token del bot sta solo nel `.env`
+I percorsi sono in `config.toml` (da `config.esempio.toml`); le soglie degli avvisi le decide il Lab e arrivano
+con `regole.json`. Il token del bot sta solo nel `.env`
 accanto alla config (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT`): senza, gli avvisi si stampano.
 
 ## Le regole (`regole.json`, dal Lab)
@@ -41,7 +42,7 @@ Le genera il Lab dai conti aperti che hanno un numero di conto, con le regole de
 Non si scrivono a mano.
 
 ```json
-{"v": 1, "generato_il": "...", "da": "lab", "conti": [
+{"v": 1, "generato_il": "...", "da": "lab", "avvisi": {"soglie": [0.5, 0.25], "soglia_fermo_s": 120}, "conti": [
   {"conto": "2026-12-03_lucidflex50k_dpb", "account": "LTX12345", "destinazione": "prop", "nome": "LucidFlex 50k",
    "conto_usd": 50000, "target": 3000, "mll": 2000, "trailing": "eod", "lock_sopra_conto": 100,
    "dll": null, "dll_tipo": "soft", "max_micro": 20, "picco": 50000}]}

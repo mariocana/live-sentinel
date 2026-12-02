@@ -26,7 +26,7 @@ class Config:
     intervallo_s: float = 2.0
     foto_ogni_s: int = 60
     battito_ogni_s: int = 60
-    soglia_fermo_s: int = 120
+    soglia_fermo_s: int = 120                  # solo finché non arrivano le regole: le soglie le manda il Lab
     soglie: tuple[float, float] = (0.5, 0.25)
 
     @staticmethod
@@ -75,13 +75,18 @@ class Sentinella:
             if m is None:
                 raise RegoleCattive(f"{self.cfg.regole}: non c'è")
             self.motore.regole = carica(self.cfg.regole)
+            if self.motore.regole.soglie:
+                self.motore.soglie = self.motore.regole.soglie
+            if self.motore.regole.soglia_fermo_s:
+                self.motore.soglia_fermo = dt.timedelta(seconds=self.motore.regole.soglia_fermo_s)
         except RegoleCattive as e:
             return [{"tipo": "avviso", "ts": adesso.isoformat(timespec="seconds"), "account": None, "conto": None,
                      "livello": "pericolo", "codice": "regole",
                      "testo": f"le regole del Lab non si leggono, resto con quelle di prima: {e}"}]
         r = self.motore.regole
         return [{"tipo": "regole", "ts": adesso.isoformat(timespec="seconds"), "generato_il": r.generato_il,
-                 "conti": {a: x.conto for a, x in r.conti.items()}}]
+                 "conti": {a: x.conto for a, x in r.conti.items()}, "soglie": list(self.motore.soglie),
+                 "soglia_fermo_s": int(self.motore.soglia_fermo.total_seconds())}]
 
     def giro(self, adesso: dt.datetime | None = None) -> list[dict]:
         adesso = adesso or dt.datetime.now(UTC)
