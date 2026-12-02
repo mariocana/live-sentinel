@@ -165,7 +165,7 @@ class Motore:
 
     def misure(self, r: RegoleConto, s: StatoConto, equity: float | None) -> dict:
         lim = self.limite(r, s)
-        return {"picco": s.picco, "limite": lim, "distanza": None if lim is None or equity is None else round(equity - lim, 2),
+        return {"picco": s.picco, "limite": lim, "mll": r.mll, "distanza": None if lim is None or equity is None else round(equity - lim, 2),
                 "inizio_giorno": s.inizio_giorno, "giorno": s.giorno}
 
     # ------------------------------------------------------------ i file fermi
