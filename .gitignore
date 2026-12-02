@@ -1,0 +1,8 @@
+.env
+config.toml
+stato/
+dati/
+__pycache__/
+.venv/
+.pytest_cache/
+*.egg-info/

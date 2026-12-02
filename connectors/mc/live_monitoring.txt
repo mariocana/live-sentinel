@@ -1,0 +1,69 @@
+{ =====================================================================
+  live_monitoring  -  il connettore MultiCharts di live_sentinel
+  ---------------------------------------------------------------------
+  In MultiCharts: Indicator, su un grafico qualsiasi con dati in tempo
+  reale (va bene un grafico MNQ a 1 minuto), anche senza strategie.
+  Format Study -> Properties: "Update on every tick" ACCESO.
+
+  Ogni OgniSecondi secondi, per ogni conto del broker visto da
+  MultiCharts, aggiunge una riga JSON (contratto v1,
+  connectors/README.md) a
+      <Cartella><account>_<AAAAMMGG>.jsonl
+  con equity, P&L aperto e posizioni. Con RecalcLastBarAfter scrive
+  anche senza tick (mercato fermo).
+
+  Scrive solo in tempo reale: backtest e ricalcoli non toccano i file.
+  Con Prova = true stampa le righe anche nella finestra Output: e' il
+  modo di verificare sul VPS che conti e posizioni escano giusti.
+  ===================================================================== }
+
+Inputs:
+    Cartella("C:\live_sentinel\ingresso\mc\"),   { con la barra finale }
+    OgniSecondi(5),
+    Conti(""),                                   { vuoto = tutti; altrimenti "ACC1,ACC2" }
+    Prova(false);
+
+Variables:
+    intrabarpersist ultimo(0),
+    adesso(0), secondi(0), n(0), i(0), acc(""), np(0), j(0), sym(""),
+    qta(0), riga(""), pos(""), giorno(""), ora("");
+
+if GetAppInfo(aiRealTimeCalc) = 1 then begin
+    adesso = ComputerDateTime;
+    secondi = (adesso - ultimo) * 86400;
+    if secondi >= OgniSecondi then begin
+        ultimo = adesso;
+        giorno = FormatDate("yyyyMMdd", adesso);
+        ora = FormatDate("yyyy-MM-dd", adesso) + "T" + FormatTime("HH:mm:ss", adesso);
+        n = GetNumAccounts;
+        { l'indice dei conti parte da 0 o da 1 secondo la versione: si prova 0..n e si salta il vuoto }
+        for i = 0 to n begin
+            acc = GetAccount(i);
+            if acc <> "" and (Conti = "" or InStr(Conti, acc) > 0) then begin
+                pos = "";
+                np = GetNumPositions(acc);
+                for j = 0 to np begin
+                    sym = GetPositionSymbol(acc, j);
+                    if sym <> "" then begin
+                        qta = GetPositionQuantity(sym, acc);
+                        if qta <> 0 then begin
+                            if pos <> "" then pos = pos + ",";
+                            pos = pos + "{""simbolo"":""" + sym + """,""qta"":" + NumToStr(qta, 0)
+                                + ",""prezzo_medio"":" + NumToStr(GetPositionAveragePrice(sym, acc), 4)
+                                + ",""pnl_aperto"":" + NumToStr(GetPositionOpenPL(sym, acc), 2) + "}";
+                        end;
+                    end;
+                end;
+                riga = "{""v"":1,""fonte"":""mc"",""account"":""" + acc + """,""ts"":""" + ora + """"
+                     + ",""equity"":" + NumToStr(GetRTAccountEquity(acc), 2)
+                     + ",""pnl_aperto"":" + NumToStr(GetRTUnrealizedPL(acc), 2)
+                     + ",""posizioni"":[" + pos + "]}";
+                FileAppend(Cartella + acc + "_" + giorno + ".jsonl", riga + NewLine);
+                if Prova then Print(riga);
+            end;
+        end;
+    end;
+    RecalcLastBarAfter(OgniSecondi);
+end;
+
+Plot1(0, "live");

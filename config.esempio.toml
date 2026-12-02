@@ -1,0 +1,11 @@
+# Copia in config.toml (non va nel repo) e adatta i percorsi del VPS.
+ingresso = "C:/live_sentinel/ingresso"          # i connettori scrivono qui: ingresso/mc/...
+uscita = "C:/live_sentinel/verso_mac"           # Syncthing VPS -> Mac (send-only): il diario per il Lab
+regole = "C:/live_sentinel/dal_lab/regole.json" # Syncthing Mac -> VPS (receive-only): lo scrive il Lab
+stato = "C:/live_sentinel/stato"                # solo locale: picchi, avvisi già mandati, fin dove ha letto
+fuso_connettori = "America/Chicago"             # l'ora del VPS, quella che scrivono i connettori
+intervallo_s = 2
+foto_ogni_s = 60                                # una foto nel diario al minuto (subito se cambiano le posizioni)
+battito_ogni_s = 60
+soglia_fermo_s = 120                            # a mercato aperto, nessun dato da 2 minuti = avviso
+soglie = [0.5, 0.25]                            # quota del margine MLL/DLL rimasta: attenzione, pericolo
