@@ -2,14 +2,18 @@
 
 La sentinella dei conti prop e live (02/12/2026). È un progetto a sé, separato dal desk: gira sul **VPS**, accanto
 alle piattaforme di trading. Il **Lab** comanda: dice quali conti guardare e con quali regole, e legge quello che la
-sentinella scrive.
+sentinella scrive. Fra il VPS e il Mac c'è il **bridge** su Railway (`bridge/`, 05/12/2026): una cassetta postale
+che porta il diario e le barre di MultiCharts al Mac e le regole del Lab al VPS. Non è un datalake: il datalake e il
+Lab restano sul Mac.
 
 ```
-piattaforma (MultiCharts)          VPS                                   Mac
+piattaforma (MultiCharts)          VPS                                 Railway        Mac
   connectors/mc/live_monitoring ──▶ ingresso/mc/<account>_<giorno>.jsonl
-                                    sentinella ──▶ verso_mac/<giorno>/diario_<ora UTC>.jsonl ──Syncthing──▶ il Lab
-                                        ▲  └──▶ Telegram (avvisi, subito)
-                                        └─ dal_lab/regole.json ◀──────────────────────Syncthing── il Lab
+                                    sentinella ──▶ verso_mac/<giorno>/diario_<ora UTC>.jsonl
+                                        │  └──▶ Telegram (avvisi, subito: non passa dal bridge)
+                                        │      trasporto ──diario (5 s)──▶  bridge  ──15 s──▶ il Lab
+  ExportBars ──▶ C:/Dati/*_1min.csv, *_recent.csv  trasporto ──(1 h)──▶  bridge  ──10 min─▶ il datalake
+                                    dal_lab/regole.json ◀──trasporto (2 min)── bridge ◀── il Lab
 ```
 
 ## Connettori
@@ -32,9 +36,28 @@ EasyLanguage). Un'altra piattaforma è un'altra cartella: la sentinella non camb
   posizioni o c'è un avviso, con picco, limite e distanza), gli avvisi, un battito al minuto;
 - salva lo stato in `stato/` (picchi, avvisi già mandati, fin dove ha letto): un riavvio non rimanda niente.
 
+## Il trasporto (`sentinella/trasporto.py`)
+
+Un thread accanto al giro, con `BRIDGE_URL` e `BRIDGE_TOKEN` (il token del VPS) nel `.env`; se il bridge non
+risponde riprova, e gli avvisi su Telegram partono lo stesso:
+- **il diario**, ogni 5 secondi: le righe complete nuove, con il file (`AAAA-MM-GG/diario_...jsonl`) e il numero della
+  riga, a pacchi di 1000. Ricorda fin dove ha mandato (`stato/bridge.json`): dopo un riavvio o un bridge giù
+  riprende da lì, e il bridge non tiene due volte la stessa riga;
+- **le regole**, ogni 2 minuti, con l'ETag: se il Lab le ha cambiate si scrivono in `regole` (file a parte, poi
+  rinominato) e la sentinella le ricarica;
+- **le barre**, ogni ora: i CSV di `dati` (`C:/Dati`) cambiati, tagliati all'ultima riga completa, compressi, con lo
+  sha256. Uno storico `_1min` parte solo se non cambia da 10 minuti (ExportBars lo riscrive da capo) e mai se è meno
+  della metà dell'ultimo mandato; un file bloccato da MultiCharts si riprova al giro dopo.
+
+## Il bridge (`bridge/`)
+
+Un piccolo servizio FastAPI su Railway con un volume: due token (VPS e Mac), ognuno può solo la sua parte. Vedi
+`bridge/README.md`.
+
 I percorsi sono in `config.toml` (da `config.esempio.toml`); le soglie degli avvisi le decide il Lab e arrivano
 con `regole.json`. Il token del bot sta solo nel `.env`
-accanto alla config (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT`): senza, gli avvisi si stampano.
+accanto alla config (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT`): senza, gli avvisi si stampano. Nello stesso `.env`
+`BRIDGE_URL` e `BRIDGE_TOKEN`: senza, il diario resta sul VPS.
 
 ## Le regole (`regole.json`, dal Lab)
 
@@ -50,12 +73,12 @@ Non si scrivono a mano.
 
 ## Prove
 
-`uv run pytest`: tutto con file finti dei connettori, senza VPS né conto. La prova dal vivo è su un conto demo
-Rithmic.
+`uv run pytest`: tutto con file finti dei connettori e un bridge finto, senza VPS né conto. Il bridge ha i suoi
+(`cd bridge && uv run pytest`). Il giro intero Lab → bridge → sentinella → bridge → Lab è un test del Lab
+(`backtest-engine/lab/tests/test_sentinella.py`). La prova dal vivo è su un conto demo Rithmic (PIANO-LIVE fase 0b).
 
-## Sul VPS (Windows)
+## Sul VPS (Windows) e su Railway
 
-1. Python 3.12 e `uv`; questa cartella in `C:\live-sentinel\app`, `config.toml` e `.env` accanto.
-2. Syncthing: `verso_mac` in sola **invio**, `dal_lab` in sola **ricezione**.
-3. MultiCharts: l'indicatore `live_monitoring` (`connectors/mc/LEGGIMI.md`).
-4. La sentinella come servizio che riparte da sola (Utilità di pianificazione all'avvio, o NSSM).
+Passo per passo in `GUIDA.md`: i token, il repo su GitHub, il bridge su Railway, il `.env` del Mac, la sentinella
+come servizio sul VPS, gli export di MultiCharts. Poi, con i conti, l'indicatore `live_monitoring`
+(`connectors/mc/LEGGIMI.md`).

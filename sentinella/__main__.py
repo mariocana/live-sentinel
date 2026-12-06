@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from sentinella.sentinella import Config, Sentinella, carica_env
+from sentinella.trasporto import da_ambiente
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -18,6 +19,12 @@ def main(argv: list[str] | None = None) -> None:
     s = Sentinella(cfg)
     print(f"sentinella: ingresso {cfg.ingresso}, uscita {cfg.uscita}, regole {cfg.regole}, "
           f"telegram {'acceso' if s.telegram.attivo else 'spento (stampa)'}", flush=True)
+    tr = da_ambiente(cfg)
+    if tr is None:
+        print("bridge: spento (BRIDGE_URL e BRIDGE_TOKEN nel .env): il diario resta qui", flush=True)
+    elif not a.una_volta:
+        print(f"bridge: {tr.url}, barre da {cfg.dati or '(nessuna cartella)'}", flush=True)
+        tr.avvia()
     while True:
         try:
             s.giro()

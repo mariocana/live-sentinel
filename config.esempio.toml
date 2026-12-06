@@ -1,10 +1,14 @@
 # Copia in config.toml (non va nel repo) e adatta i percorsi del VPS.
 ingresso = "C:/live-sentinel/ingresso"          # i connettori scrivono qui: ingresso/mc/...
-uscita = "C:/live-sentinel/verso_mac"           # Syncthing VPS -> Mac (send-only): il diario per il Lab
-regole = "C:/live-sentinel/dal_lab/regole.json" # Syncthing Mac -> VPS (receive-only): lo scrive il Lab
-stato = "C:/live-sentinel/stato"                # solo locale: picchi, avvisi già mandati, fin dove ha letto
+uscita = "C:/live-sentinel/verso_mac"           # il diario per il Lab: il trasporto lo manda al bridge
+regole = "C:/live-sentinel/dal_lab/regole.json" # lo scrive il Lab; il trasporto lo prende dal bridge
+stato = "C:/live-sentinel/stato"                # solo locale: picchi, avvisi già mandati, fin dove ha letto e mandato
+dati = "C:/Dati"                                # i CSV di ExportBars (NQ_1min.csv, NQ_recent.csv...): vanno al bridge
+barre_ogni_s = 3600                             # ogni quanto guardare se i CSV sono cambiati
+storico_fermo_s = 600                           # un _1min.csv parte solo se non cambia da 10 minuti
 fuso_connettori = "America/Chicago"             # l'ora del VPS, quella che scrivono i connettori
 intervallo_s = 2
 foto_ogni_s = 60                                # una foto nel diario al minuto (subito se cambiano le posizioni)
 battito_ogni_s = 60
 # le soglie degli avvisi (margine rimasto, minuti senza dati) le decide il Lab: arrivano con regole.json
+# il bridge (BRIDGE_URL, BRIDGE_TOKEN) e Telegram (TELEGRAM_TOKEN, TELEGRAM_CHAT) stanno nel .env accanto

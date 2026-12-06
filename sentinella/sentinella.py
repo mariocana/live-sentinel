@@ -28,20 +28,26 @@ class Config:
     battito_ogni_s: int = 60
     soglia_fermo_s: int = 120                  # solo finché non arrivano le regole: le soglie le manda il Lab
     soglie: tuple[float, float] = (0.5, 0.25)
+    # il bridge (sentinella/trasporto.py): la cartella dei CSV di MultiCharts e ogni quanto guardarla
+    dati: Path | None = None
+    barre_ogni_s: float = 3600
+    storico_fermo_s: float = 600
 
     @staticmethod
     def da_file(path: Path) -> "Config":
         d = tomllib.loads(Path(path).read_text(encoding="utf-8"))
         base = Path(path).resolve().parent
-        for k in ("ingresso", "uscita", "regole", "stato"):
-            d[k] = (base / d[k]).resolve() if not Path(d[k]).is_absolute() else Path(d[k])
+        for k in ("ingresso", "uscita", "regole", "stato", "dati"):
+            if k in d:
+                d[k] = (base / d[k]).resolve() if not Path(d[k]).is_absolute() else Path(d[k])
         if "soglie" in d:
             d["soglie"] = tuple(d["soglie"])
         return Config(**d)
 
 
 def carica_env(path: Path) -> None:
-    """Un .env accanto alla config (TELEGRAM_TOKEN, TELEGRAM_CHAT): non sovrascrive l'ambiente."""
+    """Un .env accanto alla config (TELEGRAM_TOKEN, TELEGRAM_CHAT, BRIDGE_URL, BRIDGE_TOKEN): non sovrascrive
+    l'ambiente."""
     if path.exists():
         for riga in path.read_text(encoding="utf-8").splitlines():
             if "=" in riga and not riga.lstrip().startswith("#"):

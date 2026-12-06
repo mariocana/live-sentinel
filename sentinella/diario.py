@@ -1,4 +1,5 @@
-"""Il diario per il Lab: file JSONL orari (ora UTC) nella cartella che va al Mac. Mai riscritti: si aggiunge."""
+"""Il diario per il Lab: file JSONL orari (ora UTC) nella cartella `uscita`, che il trasporto manda al bridge. Mai
+riscritti: si aggiunge."""
 from __future__ import annotations
 
 import datetime as dt
@@ -20,5 +21,5 @@ class Diario:
             per_file.setdefault(self.file_di(e["ts"]), []).append(json.dumps(e, ensure_ascii=False, sort_keys=True))
         for f, righe in per_file.items():
             f.parent.mkdir(parents=True, exist_ok=True)
-            with f.open("a", encoding="utf-8") as fh:
+            with f.open("a", encoding="utf-8", newline="\n") as fh:      # anche su Windows: solo \n
                 fh.write("\n".join(righe) + "\n")
