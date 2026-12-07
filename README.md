@@ -24,7 +24,7 @@ EasyLanguage). Un'altra piattaforma è un'altra cartella: la sentinella non camb
 
 ## La sentinella
 
-`python -m sentinella --config config.toml` (Python 3.11 o più, nessuna dipendenza). A ogni giro (2 s):
+`python -m sentinella --config config.toml` (Python 3.11 o più; su Windows anche `pip install tzdata`, per i fusi orari). A ogni giro (2 s):
 - legge le righe nuove dei connettori (solo righe complete; ricorda fin dove è arrivata);
 - applica le regole del Lab a ogni conto: **MLL** con il trailing della prop (EOD, intraday o statico, e il lock:
   limite = min(picco − MLL, conto + lock), come il simulatore del Lab), **DLL** dal saldo d'inizio giornata (aperti

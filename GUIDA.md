@@ -53,8 +53,10 @@ poi `cd mario-desk/locale && docker compose up -d --build lab datalake desk`. Ne
 
 ## 5. La sentinella sul VPS (Windows)
 
-1. **Python 3.12**: da python.org (spunta "Add python.exe to PATH"), o `winget install Python.Python.3.12`. La
-   sentinella non ha dipendenze: basta Python.
+1. **Python 3.14** (l'ultima 3.14.x): da https://www.python.org/downloads/windows/, "Windows installer (64-bit)",
+   spunta "Add python.exe to PATH"; o `winget install Python.Python.3.14`. Su Windows serve una sola cosa in più, i fusi
+   orari (Windows non li ha): `python -m pip install tzdata`. Senza, la sentinella si ferma subito con
+   `No time zone found with key America/Chicago`. Va anche la 3.15 (i test passano con 3.12, 3.14 e 3.15).
 2. **Il codice**: da GitHub (**Code → Download ZIP**, o `git clone` se sul VPS c'è git) in `C:\live-sentinel\app`.
    Per aggiornarla, la stessa cosa (lasciando `config.toml` e `.env`).
 3. **`C:\live-sentinel\app\config.toml`**: copia di `config.esempio.toml`; i percorsi vanno bene così. `dati` è la
@@ -92,9 +94,10 @@ poi `cd mario-desk/locale && docker compose up -d --build lab datalake desk`. Ne
 
 Tutto in `datalake/applications/MULTICHARTS_EXPORT.md`; in breve:
 - l'indicatore `ExportBars` (`datalake/applications/ExportBars_multicharts.txt`) con `FilePath` in `C:\Dati`, nomi
-  esatti: `ES_1min.csv`, `NQ_1min.csv`, `GC_1min.csv` (storico) e `ES_recent.csv`, `NQ_recent.csv`, `GC_recent.csv`;
-- sessione 17:00–16:00 CT senza pause; ora di **Chicago** (ES/NQ: Exchange; **GC: Local**, perché per il COMEX
-  Exchange è New York);
+  esatti: `ES_1min.csv`, `NQ_1min.csv`, `GC_1min.csv`, `CL_1min.csv` (storico) e `ES_recent.csv`, `NQ_recent.csv`,
+  `GC_recent.csv`, `CL_recent.csv`;
+- sessione 17:00–16:00 CT senza pause; ora di **Chicago** (ES/NQ: Exchange; **GC e CL: Local**, perché per COMEX e
+  NYMEX Exchange è New York; per tutti e due il template "COMEX Global 18-17 no break");
 - lo **storico** una volta, e di nuovo a ogni rollover: a export finito **chiudi il grafico** (aperto, l'indicatore
   riscrive il file da capo a ogni ricalcolo, e il bridge lo rimanderebbe tutto); il **recente** in un workspace
   sempre aperto, "From date" 2 giorni prima della fine dello storico.

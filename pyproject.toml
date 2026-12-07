@@ -3,7 +3,7 @@ name = "live-sentinel"
 version = "0.1.0"
 description = "La sentinella dei conti prop e live: legge i connettori delle piattaforme, applica le regole del Lab, avvisa su Telegram, scrive il diario per il Lab."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["tzdata; sys_platform == 'win32'"]   # Windows non ha i fusi orari IANA
 
 [dependency-groups]
 dev = ["pytest>=8"]

@@ -42,7 +42,7 @@ class Trasporto:
     def __init__(self, url: str, token: str, uscita: Path, regole: Path, stato: Path, dati: Path | None = None,
                  diario_ogni_s: float = 5, regole_ogni_s: float = 120, barre_ogni_s: float = 3600,
                  storico_fermo_s: float = 600, timeout: float = 20, timeout_barre: float = 1800, log=print):
-        self.url, self.token = url.rstrip("/"), token
+        self.url, self.token = url_bridge(url), token
         self.uscita, self.regole, self.dati = Path(uscita), Path(regole), Path(dati) if dati else None
         self.file_stato = Path(stato) / "bridge.json"
         self.ogni = {"diario": diario_ogni_s, "regole": regole_ogni_s, "barre": barre_ogni_s}
@@ -239,6 +239,12 @@ class Trasporto:
         t = threading.Thread(target=ciclo, name="bridge", daemon=True)
         t.start()
         return t
+
+
+def url_bridge(u: str) -> str:
+    """L'indirizzo del bridge; senza schema (`xxx.up.railway.app`, come lo copia Railway) vale https."""
+    u = u.strip().rstrip("/")
+    return u if "://" in u or not u else "https://" + u
 
 
 def da_ambiente(cfg) -> Trasporto | None:
