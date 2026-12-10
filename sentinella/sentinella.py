@@ -10,10 +10,14 @@ import tomllib
 from pathlib import Path
 
 from sentinella.diario import Diario
+from sentinella.fill import Fill
 from sentinella.lettore import Lettore
 from sentinella.motore import UTC, Motore
 from sentinella.regole import Regole, RegoleCattive, carica
 from sentinella.telegram import Telegram
+
+
+OROLOGIO = dt.timedelta(minutes=10)     # un'ora del connettore più avanti di così: il fuso del VPS è sbagliato
 
 
 @dataclasses.dataclass
@@ -63,6 +67,8 @@ class Sentinella:
         self.file_stato = cfg.stato / "stato.json"
         s = json.loads(self.file_stato.read_text(encoding="utf-8")) if self.file_stato.exists() else {}
         self.lettore = Lettore(cfg.ingresso, s.get("lettore"))
+        self.fill = Fill(s.get("fill"))
+        self.orologio_avvisato: set[str] = set()
         self.regole_mtime: float | None | str = "mai"        # "mai": al primo giro si guarda sempre
         self.motore = Motore(Regole.vuote(), cfg.fuso_connettori, cfg.soglie, cfg.soglia_fermo_s, s.get("conti"))
         self.ultima_foto: dict[str, tuple[str, str]] = {}      # account -> (ts scritta, posizioni)
@@ -107,9 +113,17 @@ class Sentinella:
             r = self.motore.regole_di(f.account)
             if r is None:
                 continue
+            t = f.ts.replace(tzinfo=self.motore.fuso).astimezone(UTC)
+            if t - adesso > OROLOGIO and f.account not in self.orologio_avvisato:
+                self.orologio_avvisato.add(f.account)
+                ev.append({"tipo": "avviso", "ts": adesso.isoformat(timespec="seconds"), "account": f.account,
+                           "conto": r.conto, "livello": "pericolo", "codice": "orologio",
+                           "testo": f"l'ora del connettore ({f.ts.isoformat()}, letta come {self.cfg.fuso_connettori}) "
+                                    f"è nel futuro di {int((t - adesso).total_seconds() // 60)} minuti: il fuso del VPS "
+                                    "non è quello di fuso_connettori, e i fill non si attribuiscono"})
+            ev += self.fill.da(f, r.conto, t)
             pos = json.dumps([dataclasses.asdict(p) for p in f.posizioni], sort_keys=True)
             prima = self.ultima_foto.get(f.account)
-            t = f.ts.replace(tzinfo=self.motore.fuso).astimezone(UTC)
             if (prima is None or prima[1] != pos or avvisi
                     or t - dt.datetime.fromisoformat(prima[0]) >= dt.timedelta(seconds=self.cfg.foto_ogni_s)):
                 self.ultima_foto[f.account] = (t.isoformat(timespec="seconds"), pos)
@@ -132,6 +146,7 @@ class Sentinella:
     def _salva(self) -> None:
         self.cfg.stato.mkdir(parents=True, exist_ok=True)
         tmp = self.file_stato.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"conti": self.motore.stato(), "lettore": self.lettore.posizioni}, indent=1),
+        tmp.write_text(json.dumps({"conti": self.motore.stato(), "lettore": self.lettore.posizioni,
+                                   "fill": self.fill.stato}, indent=1),
                        encoding="utf-8")
         tmp.replace(self.file_stato)

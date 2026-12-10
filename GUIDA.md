@@ -112,6 +112,44 @@ Riesporta lo storico sul VPS come prima. Il Mac lo riconosce (non è solo cresci
 subito, e la spia BRIDGE e la scheda Raccolta dicono "storico nuovo: lancia «sostituisci»". Premi **AVVIA →
 sostituisci** su «Barre MultiCharts»; fino ad allora gli aggiornamenti automatici di bronze/silver/gold aspettano.
 
+## 8. La prova dal vivo con un conto (PIANO-LIVE fasi 0b e 2)
+
+Si fa con un conto Rithmic di prova (demo) o con l'eval della prop: è la stessa procedura. Prima di cominciare:
+- **Mac:** il push di live-sentinel su GitHub (la sentinella nuova legge il connettore v2 e ricava i fill).
+- **Con la prop:** confronta le sue regole con `prop_eval` nel Lab (tab Impostazioni); se sono cambiate, salva una
+  versione nuova prima di aprire il conto.
+
+1. **La sentinella aggiornata, prima dell'indicatore.** Sul VPS ferma l'attività "sentinella", scarica il codice
+   nuovo in `C:\live-sentinel\app` (lasciando `config.toml` e `.env`) e riavviala. La sentinella vecchia legge solo
+   il contratto v1: con l'indicatore nuovo scarterebbe tutte le righe.
+2. **Il fuso del VPS.** Impostazioni di Windows → Data e ora: il fuso deve essere quello di `fuso_connettori` in
+   `config.toml` (di solito `America/Chicago`, cioè "(UTC-06:00) Ora centrale (USA e Canada)"). Se il VPS resta in un
+   altro fuso, scrivi quello in `fuso_connettori` (per esempio `Etc/UTC`). Se è sbagliato, arriva su Telegram
+   l'avviso `orologio`.
+3. **MultiCharts collegato al conto Rithmic**, con le strategie del book **spente** per ora.
+4. **L'indicatore `live_monitoring` v2** (`connectors/mc/live_monitoring.txt`): PowerLanguage Editor → apri
+   `live_monitoring` (o New Indicator) → incolla → Compile. Su un grafico MNQ a 1 minuto in tempo reale, Format Study
+   → Properties → *Update on every tick* acceso, input `Prova = true`. Nella finestra Output devono uscire righe con
+   `"v":2`, ogni 5 secondi. Controlla i punti 1-5 di `connectors/mc/LEGGIMI.md` (tutti i conti, l'equity, il segno
+   degli short, la riga "posizione" subito a un cambio, l'ora).
+5. **Il conto nel Lab**, dal desk: tab Prop (o Live) → APRI UN CONTO, con il **numero del conto scritto esattamente
+   come lo mostra MultiCharts** e, per il demo, la casella **conto di prova**. Le strategie e i micro sono quelli che
+   accenderai. Entro un minuto nella riga del conto compare il dato DAL VIVO. **Un demo aperto sotto Prop** ha i
+   limiti della prop (MLL dal suo saldo iniziale): dai al demo lo stesso saldo della prop (per esempio 50.000 $) o
+   correggi il «picco del trailing» del conto; altrimenti gli avvisi MLL su Telegram non vogliono dire niente, e si
+   provano solo i dati e i fill.
+6. **Un giro a mano:** compra 1 MNQ a mercato e rivendilo dopo un minuto. Nel dettaglio del conto, TRADE REALI,
+   devono comparire due fill (`0 → 1` e `1 → 0`) come **non attribuito**: è giusto, nessuna strategia l'ha fatto.
+   Se non compaiono, guarda la spia BRIDGE e la finestra Output. Confronta il prezzo dell'uscita (quello con `*`,
+   stimato dal saldo) con il fill vero nell'Order and Position Tracker di MultiCharts: se è diverso di circa una
+   commissione divisa per il valore del punto (MNQ: 2 $ a punto), Rithmic scala la commissione di andata e ritorno
+   all'uscita, e la stima del Lab va corretta.
+7. **Le strategie accese.** Dal giorno dopo (il modello in avanti calcola i giorni chiusi) i fill del giorno prima
+   diventano **attribuito** alle strategie; quelli di oggi restano **in attesa del modello**. Da guardare i primi
+   giorni: **non attribuito** e **mancato** (il conto e il modello non fanno la stessa cosa), **da verificare**
+   (due strategie insieme in modo ambiguo).
+8. Con `Prova = true` l'indicatore scrive anche nella finestra Output: a prova finita rimettilo a `false`.
+
 ## Se qualcosa non va
 
 | la spia dice | cosa guardare |
@@ -121,3 +159,5 @@ sostituisci** su «Barre MultiCharts»; fino ad allora gli aggiornamenti automat
 | `NQ_recent.csv`: ultimo arrivo … a mercato aperto | il workspace di export è aperto? `C:\Dati` si aggiorna? |
 | il datalake non prende le barre | i log del datalake (`docker compose logs datalake`) |
 | il Lab non prende il diario | `BRIDGE_TOKEN_MAC` nel `.env` del Mac è quello giusto? |
+| avviso `orologio` su Telegram | il fuso del VPS non è `fuso_connettori` (sezione 8, punto 2) |
+| i fill sono tutti "non attribuito" anche dopo un giorno | il fuso, il numero del conto, i micro del conto nel Lab |

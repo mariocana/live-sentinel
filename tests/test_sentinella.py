@@ -164,7 +164,7 @@ def test_la_sentinella_dai_file_al_diario(tmp_path):
     diario = sorted((cfg.uscita).rglob("*.jsonl"))
     assert [p.name for p in diario] == ["diario_20261201T15.jsonl"]          # 09:00 CT = 15 UTC
     righe = [json.loads(x) for p in diario for x in p.read_text().splitlines()]
-    assert {r["tipo"] for r in righe} == {"avvio", "avviso", "regole", "foto", "battito"}
+    assert {r["tipo"] for r in righe} == {"avvio", "avviso", "regole", "foto", "fill", "battito"}
     assert next(r for r in righe if r["tipo"] == "foto")["conto"] == LUCID.conto
     # dopo un riavvio: non rilegge i file, ricorda picco e avvisi
     s2 = Sentinella(cfg, FintoTelegram())

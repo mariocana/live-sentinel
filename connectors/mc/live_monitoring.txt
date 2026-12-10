@@ -1,16 +1,19 @@
 { =====================================================================
-  live_monitoring  -  il connettore MultiCharts di live-sentinel
+  live_monitoring  -  il connettore MultiCharts di live-sentinel (v2)
   ---------------------------------------------------------------------
   In MultiCharts: Indicator, su un grafico qualsiasi con dati in tempo
   reale (va bene un grafico MNQ a 1 minuto), anche senza strategie.
   Format Study -> Properties: "Update on every tick" ACCESO.
 
-  Ogni OgniSecondi secondi, per ogni conto del broker visto da
-  MultiCharts, aggiunge una riga JSON (contratto v1,
-  connectors/README.md) a
+  Per ogni conto del broker visto da MultiCharts aggiunge una riga JSON
+  (contratto v2, connectors/README.md) a
       <Cartella><account>_<AAAAMMGG>.jsonl
-  con equity, P&L aperto e posizioni. Con RecalcLastBarAfter scrive
-  anche senza tick (mercato fermo).
+  con equity, P&L aperto e posizioni:
+  - ogni OgniSecondi secondi ("motivo":"tempo");
+  - SUBITO, per tutti i conti, quando cambia un simbolo o una quantita'
+    di un conto qualsiasi ("motivo":"posizione"): la sentinella ricava
+    i fill dalle righe una dopo l'altra, con l'ora al secondo.
+  Controlla a ogni tick e, senza tick, ogni secondo (RecalcLastBarAfter).
 
   Scrive solo in tempo reale: backtest e ricalcoli non toccano i file.
   Con Prova = true stampa le righe anche nella finestra Output: e' il
@@ -25,17 +28,42 @@ Inputs:
 
 Variables:
     intrabarpersist ultimo(0),
+    intrabarpersist chiavePrima(""),             { conti, simboli e quantita' dell'ultima riga }
     adesso(0), secondi(0), n(0), i(0), acc(""), np(0), j(0), sym(""),
-    qta(0), riga(""), pos(""), giorno(""), ora("");
+    qta(0), chiave(""), motivo(""), riga(""), pos(""), giorno(""), ora("");
 
 if GetAppInfo(aiRealTimeCalc) = 1 then begin
     adesso = ComputerDateTime;
     secondi = (adesso - ultimo) * 86400;
-    if secondi >= OgniSecondi then begin
+    n = GetNumAccounts;
+
+    { la chiave: solo conti, simboli e quantita' (il P&L cambia a ogni tick e non conta) }
+    chiave = "";
+    for i = 0 to n begin
+        acc = GetAccount(i);
+        if acc <> "" and (Conti = "" or InStr(Conti, acc) > 0) then begin
+            chiave = chiave + acc + ":";
+            np = GetNumPositions(acc);
+            for j = 0 to np begin
+                sym = GetPositionSymbol(acc, j);
+                if sym <> "" then begin
+                    qta = GetPositionQuantity(sym, acc);
+                    if qta <> 0 then chiave = chiave + sym + "=" + NumToStr(qta, 0) + ",";
+                end;
+            end;
+            chiave = chiave + ";";
+        end;
+    end;
+
+    motivo = "";
+    if chiave <> chiavePrima then motivo = "posizione"
+    else if secondi >= OgniSecondi then motivo = "tempo";
+
+    if motivo <> "" then begin
         ultimo = adesso;
+        chiavePrima = chiave;
         giorno = FormatDate("yyyyMMdd", adesso);
         ora = FormatDate("yyyy-MM-dd", adesso) + "T" + FormatTime("HH:mm:ss", adesso);
-        n = GetNumAccounts;
         { l'indice dei conti parte da 0 o da 1 secondo la versione: si prova 0..n e si salta il vuoto }
         for i = 0 to n begin
             acc = GetAccount(i);
@@ -54,7 +82,8 @@ if GetAppInfo(aiRealTimeCalc) = 1 then begin
                         end;
                     end;
                 end;
-                riga = "{""v"":1,""fonte"":""mc"",""account"":""" + acc + """,""ts"":""" + ora + """"
+                riga = "{""v"":2,""fonte"":""mc"",""account"":""" + acc + """,""ts"":""" + ora + """"
+                     + ",""motivo"":""" + motivo + """"
                      + ",""equity"":" + NumToStr(GetRTAccountEquity(acc), 2)
                      + ",""pnl_aperto"":" + NumToStr(GetRTUnrealizedPL(acc), 2)
                      + ",""posizioni"":[" + pos + "]}";
@@ -63,7 +92,7 @@ if GetAppInfo(aiRealTimeCalc) = 1 then begin
             end;
         end;
     end;
-    RecalcLastBarAfter(OgniSecondi);
+    RecalcLastBarAfter(1);
 end;
 
 Plot1(0, "live");
